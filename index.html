@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Email Subject Line A/B Test | MIS 432 · WWU</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --red:      #E50914;
+    --red-dim:  #8B0000;
+    --gold:     #F5A623;
+    --white:    #F5F5F1;
+    --off:      #A8A8A0;
+    --bg:       #0A0A0A;
+    --surface:  #111111;
+    --card:     #181818;
+    --border:   #2A2A2A;
+    --green:    #00C853;
+    --font-display: 'Bebas Neue', sans-serif;
+    --font-body:    'DM Sans', sans-serif;
+    --font-mono:    'DM Mono', monospace;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--white);
+    font-family: var(--font-body);
+    font-weight: 300;
+    line-height: 1.75;
+    overflow-x: hidden;
+  }
+
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--red); border-radius: 2px; }
+
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 9999; opacity: 0.4;
+  }
+
+  /* ── Nav ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.25rem 6vw;
+    background: linear-gradient(180deg, rgba(10,10,10,0.95) 0%, transparent 100%);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid rgba(42,42,42,0.5);
+  }
+
+  .nav-logo { font-family: var(--font-display); font-size: 1.4rem; letter-spacing: 0.1em; color: var(--red); text-decoration: none; }
+
+  .nav-links { display: flex; gap: 2rem; list-style: none; }
+  .nav-links a { font-family: var(--font-mono); font-size: 0.65rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--off); text-decoration: none; transition: color 0.2s; }
+  .nav-links a:hover { color: var(--white); }
+  @media (max-width: 600px) { .nav-links { display: none; } }
+
+  /* ── Hero ── */
+  .hero {
+    position: relative; min-height: 100vh;
+    display: flex; flex-direction: column; justify-content: flex-end;
+    padding: 0 6vw 8vh; overflow: hidden;
+  }
+
+  .hero-bg {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 60% 30%, rgba(229,9,20,0.12) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 40% at 20% 70%, rgba(229,9,20,0.06) 0%, transparent 60%),
+      linear-gradient(180deg, #0A0A0A 0%, #0f0000 50%, #0A0A0A 100%);
+  }
+
+  .hero-grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(229,9,20,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(229,9,20,0.04) 1px, transparent 1px);
+    background-size: 60px 60px;
+    mask-image: linear-gradient(180deg, transparent 0%, black 30%, black 70%, transparent 100%);
+  }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(229,9,20,0.15); border: 1px solid rgba(229,9,20,0.4);
+    color: var(--red); font-family: var(--font-mono); font-size: 0.7rem;
+    letter-spacing: 0.15em; text-transform: uppercase;
+    padding: 6px 14px; border-radius: 2px; margin-bottom: 2rem;
+    width: fit-content; animation: fadeUp 0.8s ease both;
+  }
+
+  .badge::before {
+    content: ''; width: 6px; height: 6px;
+    background: var(--red); border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50%       { opacity: 0.4; transform: scale(0.7); }
+  }
+
+  .hero h1 {
+    font-family: var(--font-display);
+    font-size: clamp(3.5rem, 10vw, 9rem);
+    line-height: 0.92; letter-spacing: 0.02em;
+    animation: fadeUp 0.8s 0.1s ease both;
+  }
+
+  .hero h1 .outline { -webkit-text-stroke: 1px rgba(245,245,241,0.25); color: transparent; display: block; }
+  .hero h1 .solid   { color: var(--white); display: block; }
+  .hero h1 .accent  { color: var(--red); display: block; }
+
+  .hero-sub {
+    margin-top: 2rem; font-size: clamp(0.9rem, 1.6vw, 1.1rem);
+    color: var(--off); max-width: 560px; line-height: 1.7;
+    animation: fadeUp 0.8s 0.2s ease both;
+  }
+
+  .hero-meta {
+    margin-top: 2.5rem; display: flex; flex-wrap: wrap; gap: 2rem;
+    animation: fadeUp 0.8s 0.3s ease both;
+  }
+
+  .meta-item { display: flex; flex-direction: column; gap: 2px; }
+  .meta-label { font-family: var(--font-mono); font-size: 0.65rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--red); }
+  .meta-value { font-size: 0.9rem; color: var(--white); font-weight: 500; }
+
+  .scroll-hint {
+    position: absolute; bottom: 2.5rem; right: 6vw;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    color: var(--off); font-size: 0.65rem; letter-spacing: 0.15em; text-transform: uppercase;
+    font-family: var(--font-mono); animation: fadeUp 1s 0.6s ease both;
+  }
+
+  .scroll-line {
+    width: 1px; height: 50px;
+    background: linear-gradient(180deg, var(--red), transparent);
+    animation: scrollDrop 2s infinite;
+  }
+
+  @keyframes scrollDrop {
+    0%   { transform: scaleY(0); transform-origin: top; }
+    50%  { transform: scaleY(1); transform-origin: top; }
+    51%  { transform: scaleY(1); transform-origin: bottom; }
+    100% { transform: scaleY(0); transform-origin: bottom; }
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── Layout ── */
+  .container { max-width: 1100px; margin: 0 auto; padding: 0 6vw; }
+  section { padding: 6rem 0; }
+
+  .section-eyebrow {
+    font-family: var(--font-mono); font-size: 0.65rem; letter-spacing: 0.2em;
+    text-transform: uppercase; color: var(--red); margin-bottom: 1rem;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .section-eyebrow::after { content: ''; flex: 0 0 40px; height: 1px; background: var(--red); }
+
+  h2 { font-family: var(--font-display); font-size: clamp(2rem, 5vw, 3.5rem); letter-spacing: 0.03em; line-height: 1.1; margin-bottom: 1.5rem; color: var(--white); }
+  h3 { font-family: var(--font-body); font-size: 1rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gold); margin-bottom: 0.75rem; }
+
+  p { color: var(--off); margin-bottom: 1.25rem; font-size: 0.975rem; }
+  p:last-child { margin-bottom: 0; }
+  p strong { color: var(--white); font-weight: 500; }
+
+  .divider { width: 100%; height: 1px; background: linear-gradient(90deg, transparent, var(--border), transparent); }
+
+  /* ── Stat cards ── */
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.5px; background: var(--border); border: 1.5px solid var(--border); margin: 3rem 0;
+  }
+
+  .stat-card { background: var(--card); padding: 2rem 1.75rem; position: relative; overflow: hidden; transition: background 0.3s; }
+  .stat-card:hover { background: #1e1e1e; }
+  .stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: var(--red); transform: scaleX(0); transform-origin: left; transition: transform 0.4s ease; }
+  .stat-card:hover::before { transform: scaleX(1); }
+  .stat-num { font-family: var(--font-display); font-size: 3rem; line-height: 1; color: var(--white); margin-bottom: 0.5rem; }
+  .stat-label { font-family: var(--font-mono); font-size: 0.65rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--off); }
+  .stat-card.highlight .stat-num { color: var(--red); }
+
+  /* ── Two col ── */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: start; }
+  @media (max-width: 768px) { .two-col { grid-template-columns: 1fr; } }
+
+  /* ── Pull quote ── */
+  .pull-quote { border-left: 3px solid var(--red); padding: 1rem 2rem; margin: 2rem 0; background: var(--card); }
+  .pull-quote p { font-size: 1.1rem; color: var(--white); font-weight: 300; font-style: italic; line-height: 1.7; margin: 0; }
+
+  /* ── Chart wrap ── */
+  .chart-wrap { background: var(--card); border: 1px solid var(--border); padding: 3rem 2rem; position: relative; margin: 3rem 0; }
+  .chart-title { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--off); margin-bottom: 2.5rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+  .sig-badge { background: rgba(0,200,83,0.1); border: 1px solid rgba(0,200,83,0.4); color: var(--green); font-size: 0.65rem; letter-spacing: 0.1em; padding: 4px 12px; border-radius: 2px; }
+  .bar-chart-svg { width: 100%; max-width: 620px; display: block; margin: 0 auto; }
+
+  /* ── Results table ── */
+  .results-table { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 0.82rem; margin: 2rem 0; }
+  .results-table th { background: var(--surface); color: var(--red); font-size: 0.65rem; letter-spacing: 0.15em; text-transform: uppercase; padding: 1rem 1.5rem; text-align: left; border-bottom: 1px solid var(--border); }
+  .results-table td { padding: 1rem 1.5rem; color: var(--off); border-bottom: 1px solid var(--border); }
+  .results-table tr:last-child td { border-bottom: none; }
+  .results-table tr:hover td { background: rgba(255,255,255,0.02); color: var(--white); }
+  .val-a { color: #E50914; font-weight: 500; }
+  .val-b { color: #FF8A80; font-weight: 500; }
+  .val-highlight { color: var(--gold); font-weight: 500; }
+
+  /* ── Steps ── */
+  .steps { display: flex; flex-direction: column; }
+  .step { display: grid; grid-template-columns: 80px 1fr; border-bottom: 1px solid var(--border); padding: 2.5rem 0; gap: 2rem; }
+  .step:last-child { border-bottom: none; }
+  .step-num { font-family: var(--font-display); font-size: 4rem; line-height: 1; color: var(--red); opacity: 0.25; padding-top: 0.2rem; }
+  .step-content h3 { text-transform: none; letter-spacing: 0; font-size: 1.1rem; color: var(--white); }
+  @media (max-width: 600px) { .step { grid-template-columns: 50px 1fr; gap: 1rem; } .step-num { font-size: 2.5rem; } }
+
+  /* ── Code block ── */
+  .code-wrap { position: relative; background: #0D0D0D; border: 1px solid var(--border); border-left: 3px solid var(--red); overflow: hidden; margin: 2rem 0; }
+  .code-header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0.75rem 1.5rem; display: flex; align-items: center; justify-content: space-between; }
+  .code-dots { display: flex; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot-r { background: var(--red); } .dot-y { background: var(--gold); } .dot-g { background: var(--green); }
+  .code-filename { font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.1em; color: var(--off); }
+  pre { padding: 1.75rem 1.5rem; overflow-x: auto; font-family: var(--font-mono); font-size: 0.75rem; line-height: 1.8; color: #cdd6f4; }
+  .kw { color: #cba6f7; } .fn { color: #89b4fa; } .st { color: #a6e3a1; }
+  .cm { color: #585b70; font-style: italic; } .nm { color: #fab387; } .op { color: #89dceb; }
+
+  /* ── Rec box ── */
+  .rec-box { border: 1px solid var(--red); background: rgba(229,9,20,0.05); padding: 3rem; position: relative; margin-top: 3rem; overflow: hidden; }
+  .rec-box::before { content: 'RECOMMENDATION'; position: absolute; top: -1px; left: 3rem; background: var(--red); color: white; font-family: var(--font-mono); font-size: 0.6rem; letter-spacing: 0.2em; padding: 4px 12px; }
+  .rec-box p { color: var(--white); font-size: 1rem; line-height: 1.8; }
+  .rec-box p strong { color: var(--red); }
+
+  /* ── Highlight inline ── */
+  .hl { color: var(--white); background: rgba(229,9,20,0.15); padding: 1px 6px; border-radius: 2px; font-family: var(--font-mono); font-size: 0.85em; }
+
+  /* ── Citation links ── */
+  .cite-list { list-style: none; margin: 2rem 0; display: flex; flex-direction: column; gap: 1rem; }
+  .cite-list li { font-family: var(--font-mono); font-size: 0.75rem; color: var(--off); padding: 1rem 1.5rem; border: 1px solid var(--border); background: var(--card); display: flex; align-items: flex-start; gap: 1rem; }
+  .cite-list li::before { content: '[' attr(data-num) ']'; color: var(--red); flex-shrink: 0; font-weight: 500; }
+  .cite-list a { color: var(--off); text-decoration: underline; text-underline-offset: 3px; transition: color 0.2s; word-break: break-all; }
+  .cite-list a:hover { color: var(--white); }
+
+  /* ── Footer ── */
+  footer { background: var(--surface); border-top: 1px solid var(--border); padding: 3rem 6vw; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1.5rem; }
+  .footer-logo { font-family: var(--font-display); font-size: 1.5rem; letter-spacing: 0.1em; color: var(--red); }
+  .footer-text { font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.08em; color: var(--off); text-align: right; line-height: 1.8; }
+</style>
+</head>
+<body>
+
+<!-- ── Nav ── -->
+<nav>
+  <a href="#" class="nav-logo">@</a>
+  <ul class="nav-links">
+    <li><a href="#case">The Case</a></li>
+    <li><a href="#methodology">Methodology</a></li>
+    <li><a href="#results">Results</a></li>
+    <li><a href="#code">Code</a></li>
+    <li><a href="#reflection">Reflection</a></li>
+  </ul>
+</nav>
+
+<!-- ── Hero ── -->
+<header class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-grid"></div>
+
+  <div class="badge">MIS 432 · AI in Business · WWU CBE</div>
+
+  <h1>
+    <span class="outline">Does the</span>
+    <span class="solid">Subject Line</span>
+    <span class="accent">Drive the Open?</span>
+  </h1>
+
+  <p class="hero-sub">
+    An A/B experiment simulating 2,000 newsletter recipients to determine whether
+    a question-format subject line meaningfully outperforms a statement — and
+    whether that difference is real or random noise.
+  </p>
+
+  <div class="hero-meta">
+    <div class="meta-item">
+      <span class="meta-label">Course</span>
+      <span class="meta-value">MIS 432 — AI in Business</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Institution</span>
+      <span class="meta-value">Western Washington University · CBE</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Sample Size</span>
+      <span class="meta-value">n = 2,000 simulated recipients</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Method</span>
+      <span class="meta-value">Randomized A/B Test + Z-Test</span>
+    </div>
+  </div>
+
+  <div class="scroll-hint">
+    Scroll
+    <div class="scroll-line"></div>
+  </div>
+</header>
+
+<!-- ── Business Case ── -->
+<section id="case">
+  <div class="container">
+    <div class="section-eyebrow">01 · The Business Problem</div>
+    <h2>Why Subject Lines Are Worth Testing</h2>
+
+    <div class="two-col">
+      <div>
+        <p>
+          Every week, companies send newsletters into one of the most crowded
+          spaces in modern life — the inbox. With over <strong>100 emails
+          landing per user per day</strong>, the subject line is the only asset
+          a sender controls at the moment of decision. It either earns the open
+          or gets deleted in under two seconds.
+        </p>
+        <p>
+          The format of that subject line — whether it poses a question or makes
+          a statement — is one of the most commonly debated variables in email
+          marketing. Research suggests the difference is not trivial.
+          <strong>Question-based subject lines achieve 21% higher open rates
+          compared to statements</strong> (Salesso, 2025), yet most companies
+          choose format by instinct rather than data.
+        </p>
+        <p>
+          This experiment sets out to simulate exactly that decision — giving a
+          company a data-driven answer to a question they face every single week.
+        </p>
+      </div>
+      <div>
+        <div class="pull-quote">
+          <p>"47% of email recipients decide whether to open an email based
+          solely on the subject line — making it the single most important
+          piece of copy in the entire email."</p>
+        </div>
+        <p>
+          Rather than relying on gut feel or a creative director's preference,
+          the right approach is to split the audience, test both formats, measure
+          the difference, and let the statistics decide. This is exactly what
+          Netflix does with artwork, what Uber does with pricing screens, and
+          what this simulation replicates for email.
+        </p>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card highlight">
+        <div class="stat-num">21%</div>
+        <div class="stat-label">higher open rates for question subject lines vs. statements</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">47%</div>
+        <div class="stat-label">of recipients open based solely on the subject line</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">69%</div>
+        <div class="stat-label">report emails as spam based on subject line alone</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">49%</div>
+        <div class="stat-label">increase in open rates from systematic A/B testing</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ── Methodology ── -->
+<section id="methodology">
+  <div class="container">
+    <div class="section-eyebrow">02 · Project Methodology</div>
+    <h2>What This Experiment Does</h2>
+
+    <p>
+      This project replicates the core statistical machinery of a real email
+      A/B test using Python, mirroring the workflow a data analyst at a
+      marketing company would follow — from raw data generation through to a
+      final business recommendation.
+    </p>
+
+    <div class="two-col" style="margin-top: 2.5rem;">
+      <div>
+        <h3>The Setup</h3>
+        <p>
+          Two subject line versions were defined. <strong>Version A</strong>
+          (the control) uses a statement format:
+          <span class="hl">"This week's top picks"</span> — assigned an open
+          probability of <span class="hl">0.21</span>, reflecting the
+          widely cited B2C newsletter baseline (Mailmunch; Growbo, 2024).
+        </p>
+        <p>
+          <strong>Version B</strong> (the treatment) uses a question format:
+          <span class="hl">"Did you see this?"</span> — assigned an open
+          probability of <span class="hl">0.27</span>, grounded in research
+          showing question-based subject lines consistently outperform
+          statements by 10–27% (Forge Digital, 2025; Salesso, 2025).
+        </p>
+        <p>
+          <strong>2,000 simulated recipients</strong> were randomly split 50/50.
+          Each received a Bernoulli coin flip determining whether they opened,
+          weighted by their group's probability.
+        </p>
+      </div>
+      <div>
+        <h3>The Analysis</h3>
+        <p>
+          Group-level metrics were calculated from the raw data: total
+          recipients, total opens, and open rate per version. These were
+          visualized in a side-by-side bar chart with a relative lift
+          annotation showing how much better Version B performed.
+        </p>
+        <p>
+          A <strong>two-proportion z-test</strong> was then applied to
+          determine whether the observed gap was statistically significant —
+          producing a z-score, p-value, and 95% confidence interval. Together,
+          these three numbers answer the key question: <em>is this difference
+          real, or could it be random noise?</em>
+        </p>
+      </div>
+    </div>
+
+    <div class="steps" style="margin-top: 3rem;">
+      <div class="step">
+        <div class="step-num">01</div>
+        <div class="step-content">
+          <h3>Randomized Group Assignment</h3>
+          <p>2,000 users randomly assigned 50/50 to Version A (statement) or
+          Version B (question). Random assignment ensures the groups are
+          statistically identical in every way except the subject line they see —
+          meaning any difference in open rate can only be caused by the subject line.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">02</div>
+        <div class="step-content">
+          <h3>Behavioral Simulation via Bernoulli Trials</h3>
+          <p>Each recipient was given a binary outcome — opened (1) or didn't (0) —
+          determined by a weighted coin flip matching their group's true probability.
+          This mirrors how real email open data is logged: one row per recipient,
+          one binary outcome.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">03</div>
+        <div class="step-content">
+          <h3>Statistical Significance Testing</h3>
+          <p>A two-proportion z-test evaluated whether the observed open rate
+          difference was larger than what random variation alone would produce.
+          Only differences that clear a rigorous probability threshold — p &lt; 0.05
+          — are treated as real findings worth acting on.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">04</div>
+        <div class="step-content">
+          <h3>Business Decision</h3>
+          <p>If Version B clears the significance bar, it should be deployed as
+          the default subject line format — and the learnings fed back into
+          future campaign planning. Statistical significance tells you the
+          difference is real; the business then decides whether the magnitude
+          justifies a change.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ── Results ── -->
+<section id="results">
+  <div class="container">
+    <div class="section-eyebrow">03 · Findings</div>
+    <h2>What the Data Showed</h2>
+
+    <table class="results-table">
+      <thead>
+        <tr>
+          <th>Metric</th>
+          <th>Version A — Statement (Control)</th>
+          <th>Version B — Question (Treatment)</th>
+          <th>Difference</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Total Recipients</td>
+          <td class="val-a">987</td>
+          <td class="val-b">1,013</td>
+          <td class="val-highlight">Balanced ✓</td>
+        </tr>
+        <tr>
+          <td>Total Opens</td>
+          <td class="val-a">199</td>
+          <td class="val-b">267</td>
+          <td class="val-highlight">+68 opens</td>
+        </tr>
+        <tr>
+          <td>Open Rate</td>
+          <td class="val-a">20.16%</td>
+          <td class="val-b">26.36%</td>
+          <td class="val-highlight">+6.2 pp absolute</td>
+        </tr>
+        <tr>
+          <td>Relative Lift</td>
+          <td colspan="2" style="color:var(--off);text-align:center;">—</td>
+          <td class="val-highlight">+30.8% over A</td>
+        </tr>
+        <tr>
+          <td>Z-Score</td>
+          <td colspan="2" style="color:var(--off);text-align:center;">—</td>
+          <td class="val-highlight">3.28</td>
+        </tr>
+        <tr>
+          <td>P-Value</td>
+          <td colspan="2" style="color:var(--off);text-align:center;">—</td>
+          <td class="val-highlight">0.0010 ✅</td>
+        </tr>
+        <tr>
+          <td>95% Confidence Interval</td>
+          <td colspan="2" style="color:var(--off);text-align:center;">—</td>
+          <td class="val-highlight">[0.025, 0.099] — does not cross zero ✅</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- Bar Chart SVG -->
+    <div class="chart-wrap">
+      <div class="chart-title">
+        <span>Open Rate Comparison — Version A (Statement) vs Version B (Question)</span>
+        <span class="sig-badge">✅ Statistically Significant · p = 0.0010</span>
+      </div>
+
+      <svg class="bar-chart-svg" viewBox="0 0 620 340" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="gradA" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#E50914"/>
+            <stop offset="100%" stop-color="#8B0000"/>
+          </linearGradient>
+          <linearGradient id="gradB" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#FF6B6B"/>
+            <stop offset="100%" stop-color="#E50914"/>
+          </linearGradient>
+          <filter id="glow">
+            <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+            <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+
+        <!-- Grid lines (0–40% scale, 220px range, baseline at y=270) -->
+        <line x1="90" y1="50"  x2="560" y2="50"  stroke="#2A2A2A" stroke-width="1" stroke-dasharray="4,4"/>
+        <line x1="90" y1="105" x2="560" y2="105" stroke="#2A2A2A" stroke-width="1" stroke-dasharray="4,4"/>
+        <line x1="90" y1="160" x2="560" y2="160" stroke="#2A2A2A" stroke-width="1" stroke-dasharray="4,4"/>
+        <line x1="90" y1="215" x2="560" y2="215" stroke="#2A2A2A" stroke-width="1" stroke-dasharray="4,4"/>
+        <line x1="90" y1="270" x2="560" y2="270" stroke="#444"    stroke-width="1"/>
+
+        <!-- Y-axis labels -->
+        <text x="80" y="54"  text-anchor="end" fill="#585b70" font-family="'DM Mono',monospace" font-size="10">40%</text>
+        <text x="80" y="109" text-anchor="end" fill="#585b70" font-family="'DM Mono',monospace" font-size="10">30%</text>
+        <text x="80" y="164" text-anchor="end" fill="#585b70" font-family="'DM Mono',monospace" font-size="10">20%</text>
+        <text x="80" y="219" text-anchor="end" fill="#585b70" font-family="'DM Mono',monospace" font-size="10">10%</text>
+        <text x="80" y="274" text-anchor="end" fill="#585b70" font-family="'DM Mono',monospace" font-size="10">0%</text>
+
+        <!-- Bar A: 20.16% → (20.16/40)*220 = 110.88px → top = 270-111 = 159 -->
+        <rect x="140" y="159" width="120" height="111" fill="url(#gradA)" rx="1"/>
+        <rect x="140" y="159" width="120" height="2"   fill="rgba(255,255,255,0.3)" rx="1"/>
+
+        <!-- Bar B: 26.36% → (26.36/40)*220 = 144.98px → top = 270-145 = 125 -->
+        <rect x="360" y="125" width="120" height="145" fill="url(#gradB)" rx="1" filter="url(#glow)"/>
+        <rect x="360" y="125" width="120" height="2"   fill="rgba(255,255,255,0.35)" rx="1"/>
+
+        <!-- Value labels -->
+        <text x="200" y="149" text-anchor="middle" fill="white" font-family="'Bebas Neue',sans-serif" font-size="22">20.16%</text>
+        <text x="420" y="115" text-anchor="middle" fill="white" font-family="'Bebas Neue',sans-serif" font-size="22">26.36%</text>
+
+        <!-- X labels -->
+        <text x="200" y="295" text-anchor="middle" fill="#A8A8A0" font-family="'DM Sans',sans-serif" font-size="12" font-weight="500">Version A</text>
+        <text x="200" y="312" text-anchor="middle" fill="#585b70" font-family="'DM Mono',monospace" font-size="9">"This week's top picks"</text>
+        <text x="200" y="325" text-anchor="middle" fill="#585b70" font-family="'DM Mono',monospace" font-size="9">Statement · Control</text>
+
+        <text x="420" y="295" text-anchor="middle" fill="#A8A8A0" font-family="'DM Sans',sans-serif" font-size="12" font-weight="500">Version B</text>
+        <text x="420" y="312" text-anchor="middle" fill="#585b70" font-family="'DM Mono',monospace" font-size="9">"Did you see this?"</text>
+        <text x="420" y="325" text-anchor="middle" fill="#585b70" font-family="'DM Mono',monospace" font-size="9">Question · Treatment</text>
+
+        <!-- Lift annotation -->
+        <line x1="260" y1="140" x2="360" y2="130" stroke="#F5A623" stroke-width="1.5" stroke-dasharray="3,3"/>
+        <circle cx="260" cy="140" r="3" fill="#F5A623"/>
+        <circle cx="360" cy="130" r="3" fill="#F5A623"/>
+        <text x="310" y="122" text-anchor="middle" fill="#F5A623" font-family="'DM Mono',monospace" font-size="12" font-weight="500">+30.8% lift</text>
+      </svg>
+
+      <p style="text-align:center;font-family:var(--font-mono);font-size:0.65rem;color:var(--off);margin-top:1rem;">
+        Fig 1. Email Open Rate by Subject Line Format · n=2,000 · seed=42
+      </p>
+    </div>
+
+    <!-- Z-test explanation -->
+    <h3 style="margin-top:3rem;">Understanding the Statistical Test</h3>
+    <p>The bar chart tells us Version B had a higher open rate. But is that gap real, or could it just be luck? The <strong>two-proportion z-test</strong> answers exactly that.</p>
+    <p>The test calculates a <strong>z-score of 3.28</strong> — meaning the two open rates are 3.28 standard deviations apart. That's well past the critical threshold of ±1.96. The <strong>p-value of 0.0010</strong> means there is only a 0.1% chance of seeing a gap this large if the two subject lines were truly identical. The <strong>95% confidence interval [0.025, 0.099]</strong> does not include zero, independently confirming the difference is real.</p>
+
+    <!-- Z-curve SVG -->
+    <div class="chart-wrap" style="margin-top:2rem;">
+      <div class="chart-title"><span>Z-Test Distribution · Rejection Region Visualization</span></div>
+      <svg class="bar-chart-svg" viewBox="0 0 560 200" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="tailGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#E50914" stop-opacity="0.7"/>
+            <stop offset="100%" stop-color="#E50914" stop-opacity="0.1"/>
+          </linearGradient>
+        </defs>
+        <path d="M 40,155 C 60,155 80,150 100,140 C 120,128 130,110 150,90 C 165,75 175,65 190,58 C 205,50 215,47 225,46 C 235,45 245,44 255,44 C 265,44 270,44 280,44 C 290,44 295,44 305,44 C 315,44 325,45 335,46 C 345,47 355,50 370,58 C 385,65 395,75 410,90 C 430,110 440,128 460,140 C 480,150 500,155 520,155"
+              stroke="white" stroke-width="2" fill="none"/>
+        <path d="M 40,155 C 60,155 80,150 100,140 C 115,130 122,122 130,115 L 130,155 Z" fill="#E50914" opacity="0.5"/>
+        <path d="M 430,115 C 438,122 445,130 460,140 C 480,150 500,155 520,155 L 520,155 L 430,155 Z" fill="#E50914" opacity="0.5"/>
+        <line x1="130" y1="40" x2="130" y2="162" stroke="#666" stroke-width="1" stroke-dasharray="3,3"/>
+        <line x1="430" y1="40" x2="430" y2="162" stroke="#666" stroke-width="1" stroke-dasharray="3,3"/>
+        <!-- z=3.28 lands near x=470 -->
+        <line x1="468" y1="35" x2="468" y2="162" stroke="#F5A623" stroke-width="2.5"/>
+        <circle cx="468" cy="125" r="4" fill="#F5A623"/>
+        <line x1="40" y1="155" x2="520" y2="155" stroke="#2A2A2A" stroke-width="1"/>
+        <text x="130" y="175" text-anchor="middle" fill="#888" font-family="'DM Mono',monospace" font-size="10">−1.96</text>
+        <text x="430" y="175" text-anchor="middle" fill="#888" font-family="'DM Mono',monospace" font-size="10">+1.96</text>
+        <text x="468" y="175" text-anchor="middle" fill="#F5A623" font-family="'DM Mono',monospace" font-size="10">z = 3.28</text>
+        <text x="75"  y="135" text-anchor="middle" fill="#E50914" font-family="'DM Mono',monospace" font-size="8">Reject H₀</text>
+        <text x="280" y="30"  text-anchor="middle" fill="#585b70" font-family="'DM Mono',monospace" font-size="9">Fail to reject H₀  (95% of outcomes)</text>
+        <text x="490" y="135" text-anchor="middle" fill="#E50914" font-family="'DM Mono',monospace" font-size="8">Reject H₀</text>
+        <text x="480" y="48" fill="#F5A623" font-family="'DM Mono',monospace" font-size="9">Our result</text>
+        <text x="480" y="60" fill="#F5A623" font-family="'DM Mono',monospace" font-size="8">lands here ↓</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ── Code ── -->
+<section id="code">
+  <div class="container">
+    <div class="section-eyebrow">04 · The Code</div>
+    <h2>Complete Python Implementation</h2>
+    <p>Written in Python and run in Google Colab. All three steps — data simulation, metric calculation, and statistical testing — are combined into a single executable block.</p>
+
+    <div class="code-wrap">
+      <div class="code-header">
+        <div class="code-dots">
+          <div class="dot dot-r"></div>
+          <div class="dot dot-y"></div>
+          <div class="dot dot-g"></div>
+        </div>
+        <span class="code-filename">email_ab_test_final.py</span>
+      </div>
+<pre><span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">import</span> pandas <span class="kw">as</span> pd
+<span class="kw">import</span> matplotlib.pyplot <span class="kw">as</span> plt
+<span class="kw">import</span> matplotlib.patches <span class="kw">as</span> mpatches
+<span class="kw">from</span> scipy.stats <span class="kw">import</span> norm
+
+<span class="cm"># ── Experiment Parameters ──────────────────────────────────────────────────</span>
+<span class="cm"># Version A (Control):   Statement → "This week's top picks"   prob = 0.21</span>
+<span class="cm"># Version B (Treatment): Question  → "Did you see this?"       prob = 0.27</span>
+<span class="cm">#</span>
+<span class="cm"># Grounded in: Mailmunch B2C baseline (21%); question-line lift of</span>
+<span class="cm"># 10–27% reported by Forge Digital (2025) and Salesso (2025).</span>
+
+np.random.<span class="fn">seed</span>(42)
+n_users = 2000
+prob_A  = 0.21   <span class="cm"># Statement baseline</span>
+prob_B  = 0.27   <span class="cm"># Question — research-grounded lift</span>
+
+<span class="cm"># ── STEP 1: Assign users & simulate opens ─────────────────────────────────</span>
+user_ids    = np.<span class="fn">arange</span>(1, n_users + 1)
+assignments = np.random.<span class="fn">choice</span>(['A', 'B'], size=n_users, p=[0.5, 0.5])
+opens       = np.<span class="fn">where</span>(
+    assignments == 'A',
+    np.random.<span class="fn">binomial</span>(1, prob_A, size=n_users),
+    np.random.<span class="fn">binomial</span>(1, prob_B, size=n_users)
+)
+df = pd.<span class="fn">DataFrame</span>({'user_id': user_ids,
+                   'subject_line': assignments,
+                   'opened': opens})
+
+<span class="cm"># ── STEP 2: Group-level metrics ────────────────────────────────────────────</span>
+summary = df.<span class="fn">groupby</span>('subject_line')['opened'].<span class="fn">agg</span>(
+    total_users='count', total_opens='sum', open_rate='mean'
+).<span class="fn">round</span>(4)
+
+n_A, n_B         = summary.<span class="fn">loc</span>['A','total_users'],  summary.<span class="fn">loc</span>['B','total_users']
+opens_A, opens_B = summary.<span class="fn">loc</span>['A','total_opens'],  summary.<span class="fn">loc</span>['B','total_opens']
+rate_A,  rate_B  = summary.<span class="fn">loc</span>['A','open_rate'],    summary.<span class="fn">loc</span>['B','open_rate']
+lift             = (rate_B - rate_A) / rate_A * 100
+
+<span class="cm"># ── STEP 3: Two-Proportion Z-Test ─────────────────────────────────────────</span>
+p_pool  = (opens_A + opens_B) / (n_A + n_B)
+se      = np.<span class="fn">sqrt</span>(p_pool * (1 - p_pool) * (1/n_A + 1/n_B))
+z_score = (rate_B - rate_A) / se
+p_value = 2 * (1 - norm.<span class="fn">cdf</span>(<span class="fn">abs</span>(z_score)))
+se_ci   = np.<span class="fn">sqrt</span>((rate_A*(1-rate_A)/n_A) + (rate_B*(1-rate_B)/n_B))
+diff    = rate_B - rate_A
+ci_low  = diff - 1.96 * se_ci
+ci_high = diff + 1.96 * se_ci</pre>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ── Reflection ── -->
+<section id="reflection">
+  <div class="container">
+    <div class="section-eyebrow">05 · Reflection</div>
+    <h2>What I Built & What It Misses</h2>
+
+    <div class="rec-box">
+      <p>
+        I used Claude and the Lab 2 code to build an A/B test based on email subject lines,
+        specifically testing whether a question or a statement performs better. First, I asked
+        Claude to review the initial code and understand what the question was asking. But before
+        Claude generated anything, I knew that what makes a good test is researching what you are
+        actually trying to do. So I Googled some articles and stats related to email subject line
+        performance to feed to the AI, giving it better context for what we were simulating —
+        especially since the initial code didn't really reflect this specific case. I figured adding
+        more context would lead to a more grounded result. After this, Claude generated a chart to
+        visualize the results (see figure above). What it found was that when a question was being
+        asked, there was a 30.8% lift and the p-value was 0.0010, meaning the result was
+        statistically significant.
+      </p>
+      <br>
+      <p>
+        However, what my experiment misses is still that much-needed context. Depending on the
+        business, audience, relationship between the audience and the company, the language spoken,
+        and the devices people use, there are so many variables being missed. A lot is not being
+        included, and therefore the simulation treats every recipient as identical. But even with
+        those limitations, what I was able to generate and find online does suggest that questions
+        are better suited as subject lines — specifically, according to a 2025 report by Salesso,
+        question-based subject lines achieve 21% higher open rates compared to statement-based ones
+        (<a href="https://salesso.com/blog/email-subject-line-statistics/" target="_blank"
+        style="color:var(--red);text-decoration:underline;">Email Subject Line Statistics: The Ultimate
+        Guide to Boost Your Open Rates in 2026</a>), which lines up directly with what our
+        simulation found.
+      </p>
+    </div>
+
+    <!-- Sources -->
+    <h3 style="margin-top:3rem;">Sources & Citations</h3>
+    <ul class="cite-list">
+      <li data-num="1">
+        Forge Digital Marketing — <em>Crafting Subject Lines That Actually Get Opened (2025 Edition)</em><br>
+        <a href="https://www.forgedigitalmarketing.com/crafting-subject-lines-that-actually-get-opened-2025-edition/" target="_blank">
+          https://www.forgedigitalmarketing.com/crafting-subject-lines-that-actually-get-opened-2025-edition/
+        </a>
+      </li>
+      <li data-num="2">
+        Salesso — <em>Email Subject Line Statistics: The Ultimate Guide to Boost Your Open Rates in 2026</em><br>
+        <a href="https://salesso.com/blog/email-subject-line-statistics/" target="_blank">
+          https://salesso.com/blog/email-subject-line-statistics/
+        </a>
+      </li>
+      <li data-num="3">
+        Prof. Califf — <em>Netflix A/B Testing Lab · MIS 432 · WWU</em><br>
+        <a href="https://prof-califf.github.io/ai-in-business/chapter2-netflix-lab.html" target="_blank">
+          https://prof-califf.github.io/ai-in-business/chapter2-netflix-lab.html
+        </a>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ── Footer ── -->
+<footer>
+  <div>
+    <div class="footer-logo">MIS 432</div>
+    <p style="font-family:var(--font-mono);font-size:0.65rem;color:var(--off);margin-top:0.25rem;margin-bottom:0;">
+      AI in Business · Western Washington University
+    </p>
+  </div>
+  <div class="footer-text">
+    College of Business and Economics<br>
+    Western Washington University<br>
+    MIS 432 — AI in Business<br>
+    Email Subject Line A/B Test · Challenge 2B
+  </div>
+</footer>
+
+</body>
+</html>
